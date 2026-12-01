@@ -56,6 +56,7 @@ impl RefreshHealth {
 #[derive(Clone)]
 pub struct EventCounters {
     pub forward_events_total: IntCounterVec,
+    pub forward_failures_total: IntCounterVec,
     pub channel_opened_total: IntCounter,
     pub htlc_accepted_total: IntCounter,
     pub channel_state_changes_total: IntCounterVec,
@@ -71,6 +72,15 @@ impl EventCounters {
                     "Payment forwarding events observed by this node.",
                 ),
                 &["status"],
+            )?)?,
+            forward_failures_total: reg(IntCounterVec::new(
+                o(
+                    "lightning_forward_failures_total",
+                    "Failed payment forwards by failure reason: a BOLT 4 WIRE_* name for \
+                     forwards this node failed, downstream for forwards failed further \
+                     along the route, unknown if CLN gave no reason.",
+                ),
+                &["reason"],
             )?)?,
             channel_opened_total: reg(IntCounter::with_opts(o(
                 "lightning_channel_opened_total",
@@ -94,6 +104,11 @@ impl EventCounters {
         self.forward_events_total
             .with_label_values(&[event.status.to_string()])
             .inc();
+        if let Some(reason) = crate::events::forward_failure_reason(event) {
+            self.forward_failures_total
+                .with_label_values(&[reason])
+                .inc();
+        }
     }
 
     pub fn on_channel_opened(&self) {
