@@ -137,9 +137,19 @@ Cumulative (counters, sourced from CLN's `listpeerchannels`):
 | Metric                                  | Type    | Description                                              |
 |-----------------------------------------|---------|----------------------------------------------------------|
 | `lightning_forward_events_total`        | Counter | Forwarding events (label: `status`)                      |
+| `lightning_forward_failures_total`      | Counter | Failed forwards (label: `reason`, see below)             |
 | `lightning_channel_opened_total`        | Counter | Channels opened                                          |
 | `lightning_htlc_accepted_total`         | Counter | HTLCs accepted                                           |
 | `lightning_channel_state_changes_total` | Counter | Channel state changes (labels: `old_state`, `new_state`) |
+
+`lightning_forward_failures_total` counts each failed forward once, on its final
+`forward_event` (`local_failed` or `failed`, never `offered`). Its `reason` label is one of:
+
+- a BOLT 4 failure name such as `WIRE_TEMPORARY_CHANNEL_FAILURE` or `WIRE_UNKNOWN_NEXT_PEER`,
+  for forwards this node failed (`local_failed`), taken from CLN's `failreason`
+- `downstream`, for forwards failed by a node further along the route (`failed`);
+  CLN reports no reason for these
+- `unknown`, for `local_failed` events without a `failreason`
 
 ---
 
