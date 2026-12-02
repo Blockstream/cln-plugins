@@ -148,12 +148,12 @@ Cumulative (counters, sourced from CLN's `listpeerchannels`):
 
 ### Events (counters, reset on plugin restart)
 
-| Metric                                  | Type    | Description                                              |
-|-----------------------------------------|---------|----------------------------------------------------------|
-| `lightning_forward_events_total`        | Counter | Forwarding events (label: `status`)                      |
-| `lightning_channel_opened_total`        | Counter | Channels opened                                          |
-| `lightning_htlc_accepted_total`         | Counter | HTLCs accepted                                           |
-| `lightning_channel_state_changes_total` | Counter | Channel state changes (labels: `old_state`, `new_state`) |
+| Metric                                  | Type    | Description                                                                         |
+|-----------------------------------------|---------|-------------------------------------------------------------------------------------|
+| `lightning_forward_events_total`        | Counter | Forwarding events (label: `status`: `offered`, `settled`, `local_failed`, `failed`) |
+| `lightning_channel_opened_total`        | Counter | Channels opened                                                                     |
+| `lightning_htlc_accepted_total`         | Counter | HTLCs accepted                                                                      |
+| `lightning_channel_state_changes_total` | Counter | Channel state changes (labels: `old_state`, `new_state`)                            |
 
 ---
 
