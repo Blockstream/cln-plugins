@@ -7,7 +7,9 @@ use axum::{
     response::{IntoResponse, Response},
     routing::get,
 };
-use cln_rpc::notifications::{ChannelStateChangedNotification, ForwardEventNotification};
+use cln_rpc::notifications::{
+    ChannelStateChangedNotification, ForwardEventNotification, ForwardEventStatus,
+};
 use prometheus::{
     Encoder, Gauge, GaugeVec, IntCounter, IntCounterVec, Opts, TextEncoder,
     core::{Collector, Desc},
@@ -52,6 +54,18 @@ impl RefreshHealth {
     }
 }
 
+/// The `status` label for `lightning_forward_events_total`, spelled exactly as CLN
+/// sends it in the `forward_event` notification. cln-rpc's `ToString` upper-cases these
+/// (`SETTLED`), which would silently break label filters such as `status="settled"`.
+fn forward_status_label(status: ForwardEventStatus) -> &'static str {
+    match status {
+        ForwardEventStatus::OFFERED => "offered",
+        ForwardEventStatus::SETTLED => "settled",
+        ForwardEventStatus::LOCAL_FAILED => "local_failed",
+        ForwardEventStatus::FAILED => "failed",
+    }
+}
+
 /// Event-driven counters mutated atomically by subscription/hook handlers.
 #[derive(Clone)]
 pub struct EventCounters {
@@ -92,7 +106,7 @@ impl EventCounters {
 
     pub fn on_forward_event(&self, event: &ForwardEventNotification) {
         self.forward_events_total
-            .with_label_values(&[event.status.to_string()])
+            .with_label_values(&[forward_status_label(event.status)])
             .inc();
     }
 
@@ -770,5 +784,18 @@ mod tests {
         let body = exposition(cache);
         assert!(!body.contains("lightning_chain_"), "{body}");
         assert!(body.contains(r#"lightning_node_blockheight{node_id="02aa"} 100"#));
+    }
+
+    #[test]
+    fn forward_status_label_matches_cln_wire_format() {
+        for status in [
+            ForwardEventStatus::OFFERED,
+            ForwardEventStatus::SETTLED,
+            ForwardEventStatus::LOCAL_FAILED,
+            ForwardEventStatus::FAILED,
+        ] {
+            let wire = serde_json::to_value(status).unwrap();
+            assert_eq!(forward_status_label(status), wire.as_str().unwrap());
+        }
     }
 }
